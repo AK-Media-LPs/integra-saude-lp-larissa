@@ -745,3 +745,8 @@ h1,h2,h3,.t{text-wrap:balance}
 .fc.c4 .ic{background:#EDE6DB;color:#343B3A}
 .fc.c3{bottom:auto!important;top:34%!important}
 @media (max-width:900px){.fc.c4{left:0!important;bottom:4%!important;width:58%!important}.fc.c3,#topo .c3{top:auto!important;bottom:5%!important}.fc.c4{display:none!important}}
+/* foto principal saltando do quadro (18/12/2026) */
+#topo .sh{top:34%!important;left:12%!important;right:12%!important}
+#topo .ph{clip-path:inset(-60% 12% 9% 12% round 0 0 56px 56px)}
+@media (max-width:900px){#topo .sh{top:34%!important}}
+@media (min-width:901px){.fc.c3{top:52%!important}}

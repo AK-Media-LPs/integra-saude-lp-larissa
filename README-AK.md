@@ -36,8 +36,12 @@ Framework Preset **Other** · Root Directory na raiz · sem Build/Install Comman
 
 ## Pendências
 
-- **Domínio próprio:** trocar `https://integra-saude-lp-larissa.vercel.app/` em `canonical`, `og:url` e `og:image` quando o domínio da Dra. Larissa for configurado.
+- **Domínio próprio:** trocar `https://larissa.integrasaudepi.com.br/` em `canonical`, `og:url` e `og:image` quando o domínio da Dra. Larissa for configurado.
 - **GTM / Meta Pixel:** a v1 não tinha nenhum código. Colar entre `TRACKING HEAD` e `TRACKING BODY` no `index.html`. O clique em link `wa.me` já dispara `dataLayer.push({event:'clique_whatsapp'})`, `fbq('track','Lead')` e `gtag('event','generate_lead')`, se existirem.
 - **WhatsApp:** testar o número em um aparelho real.
 
 Última atualização: 19/11/2026
+
+## Fotos novas (18/12/2026)
+
+Ensaio de estúdio enviado pelo Drive em 09/12. Topo: foto 8, recortada sem fundo (rembg `birefnet-portrait`) e saltando do quadro verde (regras no fim do `style.css`). "Muito prazer": foto 9. CTA: foto 8 em close. `og.jpg`: foto 8. A foto do consultório no bloco "A clínica" continua a original, porque nenhuma foto do ensaio mostra o consultório. Todas as fotos da página, incluindo as do carrossel, passaram por correção de cor e luz (balanço de branco, médios mais claros, contraste suave, vibrance e nitidez leve). URLs de canonical e `og:` agora apontam para `larissa.integrasaudepi.com.br`.
