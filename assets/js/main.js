@@ -15,7 +15,6 @@ class Component extends DCLogic {
     this.setupMascot();
     this.setupQuiz();
     this.setupAreas();
-    this.setupMap();
     this.setupCf();
   }
   componentWillUnmount() { if (this.ioB) this.ioB.disconnect(); this.dt.forEach(clearTimeout); window.removeEventListener('resize', this.onDt); this.stopMotion(); if (this.offRail) this.offRail(); if (this.offMas) this.offMas(); if (this.ioA) this.ioA.disconnect(); if (this.ioC) this.ioC.disconnect(); }
@@ -141,76 +140,6 @@ class Component extends DCLogic {
       row.addEventListener('scroll', function () { requestAnimationFrame(upd); }, { passive: true }); upd();
     }
   }
-  setupMap() {
-    var v = document.querySelector('.mpv'); if (!v) return;
-    var w = v.querySelector('.mpw'), pin = v.querySelector('.mpp'), hint = v.querySelector('.mph');
-    var L = Array.prototype.slice.call(w.querySelectorAll('.mpL'));
-    var outer = L[0], ox = parseFloat(outer.style.left), oy = parseFloat(outer.style.top), ow = parseFloat(outer.style.width), oh = parseFloat(outer.style.height);
-    var S0 = .5, SMIN = .09, SMAX = 1.6, st = { s: S0, x: 0, y: 0 }, ht = 0;
-    var home = function () { var r = v.getBoundingClientRect(), desk = window.innerWidth > 900; return { x: r.width * (desk ? .66 : .5), y: r.height * (desk ? .52 : .55) }; };
-    var clamp = function () {
-      var r = v.getBoundingClientRect(), s = st.s;
-      var minX = r.width - (ox + ow) * s, maxX = -ox * s, minY = r.height - (oy + oh) * s, maxY = -oy * s;
-      st.x = Math.min(maxX, Math.max(minX, st.x)); st.y = Math.min(maxY, Math.max(minY, st.y));
-    };
-    var draw = function () {
-      clamp();
-      w.style.transform = 'translate(' + st.x.toFixed(1) + 'px,' + st.y.toFixed(1) + 'px) scale(' + st.s.toFixed(4) + ')';
-      pin.style.left = st.x + 'px'; pin.style.top = st.y + 'px';
-      L.forEach(function (im) { var z = +im.getAttribute('data-z'), need = { 15: 0, 16: .11, 17: .22, 18: .45 }[z]; im.style.visibility = st.s >= need ? 'visible' : 'hidden'; });
-    };
-    var zoomAt = function (f, cx, cy, anim) {
-      var ns = Math.min(SMAX, Math.max(SMIN, st.s * f)); f = ns / st.s;
-      st.x = cx - (cx - st.x) * f; st.y = cy - (cy - st.y) * f; st.s = ns;
-      v.classList.toggle('anim', !!anim); draw();
-    };
-    var reset = function (anim) { var h = home(); st.s = S0; st.x = h.x; st.y = h.y; v.classList.toggle('anim', !!anim); draw(); };
-    var say = function (t) { hint.textContent = t; hint.classList.add('on'); clearTimeout(ht); ht = setTimeout(function () { hint.classList.remove('on'); }, 1400); };
-    var mid = function () { var r = v.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
-    v.querySelector('.mzi').addEventListener('click', function () { var m = mid(); zoomAt(1.6, m[0], m[1], true); });
-    v.querySelector('.mzo').addEventListener('click', function () { var m = mid(); zoomAt(1 / 1.6, m[0], m[1], true); });
-    v.querySelector('.mzr').addEventListener('click', function () { reset(true); });
-    v.addEventListener('wheel', function (e) {
-      if (!(e.ctrlKey || e.metaKey)) { say('Use Ctrl + rolagem para dar zoom'); return; }
-      e.preventDefault(); var r = v.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0025), e.clientX - r.left, e.clientY - r.top, false);
-    }, { passive: false });
-    v.addEventListener('dblclick', function (e) { var r = v.getBoundingClientRect(); zoomAt(1.8, e.clientX - r.left, e.clientY - r.top, true); });
-    var P = {}, last = null, pd = 0;
-    var pts = function () { return Object.keys(P).map(function (k) { return P[k]; }); };
-    v.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.mpz')) return;
-      P[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType };
-      var a = pts();
-      if (e.pointerType === 'touch' && a.length < 2) { last = null; return; }
-      try { v.setPointerCapture(e.pointerId); } catch (er) {}
-      v.classList.remove('anim'); v.classList.add('drag');
-      last = a.length >= 2 ? null : { x: e.clientX, y: e.clientY }; pd = 0;
-    });
-    v.addEventListener('pointermove', function (e) {
-      if (!P[e.pointerId]) return;
-      var prev = P[e.pointerId]; P[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.pointerType };
-      var a = pts(), r = v.getBoundingClientRect();
-      if (a.length >= 2) {
-        e.preventDefault();
-        var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), cx = (a[0].x + a[1].x) / 2 - r.left, cy = (a[0].y + a[1].y) / 2 - r.top;
-        if (pd) { st.x += (e.clientX - prev.x) / 2; st.y += (e.clientY - prev.y) / 2; zoomAt(d / pd, cx, cy, false); }
-        pd = d; return;
-      }
-      if (e.pointerType === 'touch') { return; }
-      if (last) { st.x += e.clientX - last.x; st.y += e.clientY - last.y; last = { x: e.clientX, y: e.clientY }; draw(); }
-    });
-    var up = function (e) { delete P[e.pointerId]; if (pts().length < 2) pd = 0; if (!pts().length) { last = null; v.classList.remove('drag'); } };
-    v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up); v.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') up(e); });
-    v.addEventListener('touchstart', function (e) { if (e.touches.length === 1) say('Use dois dedos para mover e dar zoom'); }, { passive: true });
-    v.addEventListener('touchmove', function (e) { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
-    window.addEventListener('resize', function () { reset(false); });
-    reset(false);
-    var grow = function () { v.classList.add('anim'); st.s = S0 / 1.25; var h = home(); st.x = h.x; st.y = h.y; draw(); };
-    if (typeof IntersectionObserver !== 'undefined') {
-      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); var m = home(); st.s = S0 * .6; st.x = m.x; st.y = m.y; v.classList.remove('anim'); draw(); requestAnimationFrame(function () { requestAnimationFrame(function () { reset(true); }); }); } }, { threshold: .4 });
-      io.observe(v);
-    }
-  }
   setupAreas() {
     var box = document.querySelector('.arx'); if (!box) return;
     var tabs = Array.prototype.slice.call(box.querySelectorAll('.art')), pans = Array.prototype.slice.call(box.querySelectorAll('.arpn'));
@@ -270,7 +199,7 @@ class Component extends DCLogic {
   setupMascot() {
     var el = document.querySelector('.tms'), ph = document.querySelector('.tph'), bub = document.querySelector('.tmb');
     if (!el || !ph) return;
-    var S = [['#topo','Oi! Vem comigo?'],['#quando','Essas são as áreas dela'],['#sobre','Prazer, Dra. Larissa'],['#sinais','Algum desses é você?'],['#avaliacao','Tudo explicado, sem pressa'],['#duvidas','Dúvida? Tem resposta aqui'],['#clinica','Olha o consultório'],['#local','Fica fácil de chegar'],['#final','Bora agendar?']].map(function (x) { return [document.querySelector(x[0]), x[1]]; }).filter(function (x) { return x[0]; });
+    var S = [['#topo','Oi! Vem comigo?'],['#quando','Essas são as áreas dela'],['#sobre','Prazer, Dra. Larissa'],['#sinais','Algum desses é você?'],['#avaliacao','Tudo explicado, sem pressa'],['#duvidas','Dúvida? Tem resposta aqui'],['#clinica','Olha o consultório'],['#final','Bora agendar?']].map(function (x) { return [document.querySelector(x[0]), x[1]]; }).filter(function (x) { return x[0]; });
     var raf = 0, lastY = window.scrollY, wt = 0, st = 0, cur = -1, dir = 1, walking = false;
     var ps = null, ts = 0, rs = 0, lt = 0, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var say = function (t) { bub.textContent = t; el.classList.add('say'); clearTimeout(st); st = setTimeout(function () { el.classList.remove('say'); }, 2600); };
@@ -312,7 +241,7 @@ class Component extends DCLogic {
   setupRail() {
     var nav = document.querySelector('.prg'), fill = document.querySelector('.prf'), bar = document.querySelector('.prm');
     if (!nav) return;
-    var S = [['#topo','Início'],['#quando','Áreas'],['#sobre','Sobre'],['#sinais','Sinais'],['#avaliacao','Avaliação'],['#duvidas','Dúvidas'],['#clinica','A clínica'],['#local','Como chegar'],['#final','Agendar']];
+    var S = [['#topo','Início'],['#quando','Áreas'],['#sobre','Sobre'],['#sinais','Sinais'],['#avaliacao','Avaliação'],['#duvidas','Dúvidas'],['#clinica','A clínica'],['#final','Agendar']];
     var items = [];
     S.forEach(function (x) {
       var sec = document.querySelector(x[0]); if (!sec) return;
